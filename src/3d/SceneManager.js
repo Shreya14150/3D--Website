@@ -20,6 +20,14 @@ export class SceneManager {
     this.mouse = { x: 0, y: 0, targetX: 0, targetY: 0 };
     this.scrollProgress = 0;
     this.currentPage = 'home';
+    this.isDramaticMode = false;
+    this.dramaticRig = {
+      active: false,
+      blend: 0,
+      wandExt: 0,
+      wandTilt: 0
+    };
+    this.dramaticTimers = [];
 
     // Camera target positions per page
     this.pageConfigs = {
@@ -272,6 +280,46 @@ export class SceneManager {
     this.scrollProgress = progress;
   }
 
+  setDramaticMode(active) {
+    this.isDramaticMode = active;
+    this.dramaticRig.active = active;
+    if (!active) {
+      this.dramaticTimers.forEach((t) => clearTimeout(t));
+      this.dramaticTimers = [];
+      this.dramaticRig.blend = 0;
+      this.dramaticRig.wandExt = 0;
+      this.dramaticRig.wandTilt = 0;
+      if (this.tube) {
+        this.tube.setDramaticWandPose(0.0);
+        this.tube.setWandExtraction(0.0);
+        this.tube.setSquish(0.0);
+      }
+      if (this.droplet) {
+        this.droplet.group.visible = true;
+      }
+    } else if (this.droplet) {
+      // Canvas stage renders the ultra-realistic elastic wine strand & droplet over the lips
+      this.droplet.group.visible = false;
+    }
+  }
+
+  getWandTipScreenPosition() {
+    if (!this.webglSupported || !this.tube || !this.camera) return null;
+    this.tube.group.updateMatrixWorld(true);
+    const worldPos = new THREE.Vector3();
+    this.tube.getWandTipWorldPosition(worldPos);
+    const projected = worldPos.project(this.camera);
+    return {
+      x: (projected.x * 0.5 + 0.5) * window.innerWidth,
+      y: (-projected.y * 0.5 + 0.5) * window.innerHeight,
+      inFront: projected.z < 1
+    };
+  }
+
+  playDramaticGlazeSequence() {
+    this.setDramaticMode(true);
+  }
+
   triggerGlazeDropSequence(onDropLand) {
     if (!this.webglSupported) {
       if (onDropLand) onDropLand();
@@ -304,11 +352,13 @@ export class SceneManager {
     if (!this.webglSupported || !this.renderer) return;
 
     const delta = this.clock.getDelta();
+    const dt = Math.min(delta, 0.05);
+    const smooth = 1 - Math.exp(-8.5 * dt);
     const time = this.clock.getElapsedTime();
 
     // 1. Mouse Lerp
-    this.mouse.x = lerp(this.mouse.x, this.mouse.targetX, 0.08);
-    this.mouse.y = lerp(this.mouse.y, this.mouse.targetY, 0.08);
+    this.mouse.x = lerp(this.mouse.x, this.mouse.targetX, smooth);
+    this.mouse.y = lerp(this.mouse.y, this.mouse.targetY, smooth);
 
     // 2. Cursor Light Glide
     this.cursorLight.position.x = this.mouse.x * 4.5;
@@ -328,30 +378,52 @@ export class SceneManager {
     const mouseTiltY = this.prefersReducedMotion ? 0 : this.mouse.x * 0.45;
 
     // Camera follow
-    this.currentCamPos.lerp(cfg.camPos, 0.06);
+    const db = this.dramaticRig.blend;
+    const targetCamPos = db > 0.001
+      ? cfg.camPos.clone().lerp(new THREE.Vector3(0, 0, this.isMobile ? 8.6 : 6.8), db)
+      : cfg.camPos;
+    this.currentCamPos.lerp(targetCamPos, smooth);
     this.camera.position.copy(this.currentCamPos);
     this.camera.lookAt(cfg.camLook);
 
-    // Tube position & rotation
-    const targetTubePos = new THREE.Vector3(
+    // Tube position & rotation (blend cleanly to lower-left side of lips during dramatic sequence)
+    const normalPos = new THREE.Vector3(
       cfg.tubePos.x + (this.mouse.x * 0.2),
       cfg.tubePos.y + idleY - (this.scrollProgress * 0.4),
       cfg.tubePos.z
     );
+    const dramaticPos = new THREE.Vector3(
+      this.isMobile ? -1.10 : -1.68 + (this.mouse.x * 0.05),
+      (this.isMobile ? -2.45 : -2.38) + idleY * 0.25,
+      this.isMobile ? -0.35 : 0.1
+    );
+    const targetTubePos = normalPos.lerp(dramaticPos, db);
 
-    const targetTubeRot = new THREE.Vector3(
+    const normalRot = new THREE.Vector3(
       cfg.tubeRot.x + idleRotX + mouseTiltX,
       cfg.tubeRot.y + idleRotY + mouseTiltY,
       cfg.tubeRot.z
     );
+    const dramaticRot = new THREE.Vector3(
+      0.04 + idleRotX * 0.2,
+      -0.08 + idleRotY * 0.2,
+      -0.06
+    );
+    const targetTubeRot = normalRot.lerp(dramaticRot, db);
+    const targetTubeScale = lerp(cfg.tubeScale, this.isMobile ? 0.66 : 0.72, db);
 
-    this.tube.group.position.lerp(targetTubePos, 0.07);
-    this.tube.group.rotation.x = lerp(this.tube.group.rotation.x, targetTubeRot.x, 0.07);
-    this.tube.group.rotation.y = lerp(this.tube.group.rotation.y, targetTubeRot.y, 0.07);
-    this.tube.group.rotation.z = lerp(this.tube.group.rotation.z, targetTubeRot.z, 0.07);
-
-    const curScale = lerp(this.tube.group.scale.x, cfg.tubeScale, 0.07);
-    this.tube.group.scale.set(curScale, curScale, curScale);
+    if (db > 0.001) {
+      this.tube.group.position.copy(targetTubePos);
+      this.tube.group.rotation.set(targetTubeRot.x, targetTubeRot.y, targetTubeRot.z);
+      this.tube.group.scale.set(targetTubeScale, targetTubeScale, targetTubeScale);
+    } else {
+      this.tube.group.position.lerp(targetTubePos, smooth);
+      this.tube.group.rotation.x = lerp(this.tube.group.rotation.x, targetTubeRot.x, smooth);
+      this.tube.group.rotation.y = lerp(this.tube.group.rotation.y, targetTubeRot.y, smooth);
+      this.tube.group.rotation.z = lerp(this.tube.group.rotation.z, targetTubeRot.z, smooth);
+      const curScale = lerp(this.tube.group.scale.x, targetTubeScale, smooth);
+      this.tube.group.scale.set(curScale, curScale, curScale);
+    }
 
     // 4. Update child systems with exact wand tip anchor
     const wandTipWorld = new THREE.Vector3();
@@ -359,7 +431,7 @@ export class SceneManager {
       this.tube.getWandTipWorldPosition(wandTipWorld);
     }
 
-    this.tube.update(delta);
+    this.tube.update(delta, this.dramaticRig);
     this.glitter.setCursor(this.mouse.x, this.mouse.y);
     this.glitter.update(time, this.tube.group);
     this.droplet.update(time, delta, this.tube.group.position, this.tube.group.rotation, wandTipWorld);

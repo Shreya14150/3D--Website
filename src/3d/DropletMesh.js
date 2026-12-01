@@ -9,7 +9,7 @@ import { lerp } from '../utils/math.js';
 export class DropletMesh {
   constructor(scene) {
     this.scene = scene;
-    this.targetColor = new THREE.Color(0x5C0C25); // Default Wine Red
+    this.targetColor = new THREE.Color(0xA93D4A); // Default Spiced Rose-Berry Holo
 
     // Initial state
     this.isSqueezing = false;
@@ -94,8 +94,8 @@ export class DropletMesh {
 
       // Spherical harmonic noise approximation
       const wave = Math.sin(ox * 5.0 + time * 2.0) * 0.025 +
-                   Math.cos(oy * 6.0 + time * 2.5) * 0.025 +
-                   Math.sin(oz * 5.0 + time * 1.8) * 0.025;
+        Math.cos(oy * 6.0 + time * 2.5) * 0.025 +
+        Math.sin(oz * 5.0 + time * 1.8) * 0.025;
 
       // Squeeze elongation: tear-drop shape
       let stretchY = 1.0;

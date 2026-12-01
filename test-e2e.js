@@ -77,12 +77,36 @@ async function runTests() {
 
     await saveScreenshot(page, '01_home_hero.png');
 
-    // TEST WAND UNSCREW & LIP DROP ANIMATION
-    console.log('Testing live Wand Unscrew & Lip Drip animation...');
+    // TEST DRAMATIC WAND UNSCREW & LIP DRIP ANIMATION (MULTIPLE KEYFRAMES)
+    console.log('Testing live dramatic Wand Unscrew & Lip Drip animation...');
     await clickElement(page, '#btn-drop-glaze');
-    await new Promise((r) => setTimeout(r, 1400));
-    await saveScreenshot(page, '01b_wand_glaze_drop.png');
-    await new Promise((r) => setTimeout(r, 1600));
+
+    // Frame A: Wand tilted over sliding lips with viscous rosewood holo gloss stretching onto lower lip
+    await new Promise((r) => setTimeout(r, 1350));
+    await saveScreenshot(page, '01b_wand_hover_drip.png');
+
+    // Wait for dramatic glaze timeline completion class on body (guarantees twin drips finished oozing!)
+    await page.waitForFunction(() => document.body.classList.contains('dramatic-glaze-complete'), { timeout: 12000 });
+    await new Promise((r) => setTimeout(r, 300));
+
+    // Verify rendered lip pixels are genuinely painted on #dramatic-lip-canvas (non-zero alpha at mouth center)
+    const lipCenterAlpha = await page.evaluate(() => {
+      const c = document.getElementById('dramatic-lip-canvas');
+      if (!c) return 0;
+      const ctx = c.getContext('2d');
+      const d = ctx.getImageData(Math.floor(c.width * 0.65), Math.floor(c.height * 0.45), 1, 1).data;
+      return d[3];
+    });
+    console.log('Verified sliding lip pixel alpha on canvas:', lipCenterAlpha);
+    if (lipCenterAlpha < 200) {
+      throw new Error(`Lips did not render visibly on dramatic-lip-canvas! Alpha=${lipCenterAlpha}`);
+    }
+
+    await saveScreenshot(page, '01d_glaze_settled.png');
+
+    // Reset back to pure 3D tube view cleanly
+    await clickElement(page, '#btn-reset-glaze-stage');
+    await new Promise((r) => setTimeout(r, 600));
 
     // 2. SHOP & SHADE PICKER TEST
     console.log('Navigating to Shop page...');
@@ -168,6 +192,14 @@ async function runTests() {
     await new Promise((r) => setTimeout(r, 800));
 
     await saveScreenshot(page, '05_mobile_viewport.png');
+
+    // Also navigate to Mobile Home & verify dramatic lip glaze stage responsiveness
+    await clickElement(page, '.mobile-nav-link[data-page="home"]');
+    await new Promise((r) => setTimeout(r, 900));
+    await clickElement(page, '#btn-drop-glaze');
+    await page.waitForFunction(() => document.body.classList.contains('dramatic-glaze-complete'), { timeout: 12000 });
+    await new Promise((r) => setTimeout(r, 300));
+    await saveScreenshot(page, '05b_mobile_glaze_drip.png');
 
     console.log('--- TEST SUMMARY ---');
     console.log(`Console logs total: ${consoleLogs.length}`);

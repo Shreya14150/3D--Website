@@ -16,13 +16,13 @@ export class LipGlossTube {
     this.group = new THREE.Group();
     this.scene.add(this.group);
 
-    // Initial configuration - Luxury Deep Bordeaux Wine Red
+    // Initial configuration - Spiced Rose-Berry Holo (matched to uploaded lips)
     this.currentShade = {
-      hex: 0x5C0C25,
-      sheen: 0x99183C,
-      glitter: 0xFFC2D1,
-      opacity: 0.92,
-      ior: 1.50
+      hex: 0xA93D4A,
+      sheen: 0xD96B84,
+      glitter: 0xF4A8E8,
+      opacity: 0.78,
+      ior: 1.48
     };
 
     this.targetColor = new THREE.Color(this.currentShade.hex);
@@ -32,8 +32,10 @@ export class LipGlossTube {
     this.squishAmount = 0;
     this.wandExtractionProgress = 0;
     this.targetWandExtraction = 0;
-    this.capTargetY = 2.4;
-    this.capCurrentY = 2.4;
+    this.dramaticWandPose = 0; // 0 = normal, 1 = tilted horizontally over lips
+    this.targetDramaticWandPose = 0;
+    this.capTargetY = 2.02;
+    this.capCurrentY = 2.02;
     this.capRotationY = 0;
 
     this.initMeshes();
@@ -157,17 +159,29 @@ export class LipGlossTube {
     stem.position.y = -1.2;
     this.capGroup.add(stem);
 
-    // Doe-foot flocked velour tip (angled cushion)
-    const tipGeo = new THREE.ConeGeometry(0.18, 0.55, 32);
-    this.tipMaterial = new THREE.MeshStandardMaterial({
+    // Doe-foot flocked velour tip (angled cushion saturated in wet rosewood holo glaze)
+    const tipGeo = new THREE.ConeGeometry(0.19, 0.58, 32);
+    this.tipMaterial = new THREE.MeshPhysicalMaterial({
       color: this.targetColor,
-      roughness: 0.75,
-      metalness: 0.05
+      emissive: new THREE.Color(0x4A121C),
+      emissiveIntensity: 0.45,
+      roughness: 0.08,
+      metalness: 0.05,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.02,
+      sheen: 0.85,
+      sheenColor: new THREE.Color(0xF4A8E8),
+      iridescence: 0.55
     });
     this.tipMesh = new THREE.Mesh(tipGeo, this.tipMaterial);
     this.tipMesh.rotation.z = 0.28; // Angled doe-foot slant
     this.tipMesh.position.set(0.05, -2.55, 0);
     this.capGroup.add(this.tipMesh);
+
+    // Exact tip apex marker for 2D/3D screen projection of dripping gloss strand
+    this.wandApex = new THREE.Object3D();
+    this.wandApex.position.set(-0.04, -0.32, 0);
+    this.tipMesh.add(this.wandApex);
 
     this.group.add(this.capGroup);
 
@@ -185,7 +199,7 @@ export class LipGlossTube {
   setUnscrewed(unscrewed) {
     this.isUnscrewed = unscrewed;
     if (!this.targetWandExtraction) {
-      this.capTargetY = unscrewed ? 3.6 : 2.4;
+      this.capTargetY = unscrewed ? 3.55 : 2.02;
     }
   }
 
@@ -193,8 +207,14 @@ export class LipGlossTube {
     this.targetWandExtraction = amount;
   }
 
+  setDramaticWandPose(amount) {
+    this.targetDramaticWandPose = amount;
+  }
+
   getWandTipWorldPosition(target) {
-    if (this.tipMesh) {
+    if (this.wandApex) {
+      this.wandApex.getWorldPosition(target);
+    } else if (this.tipMesh) {
       this.tipMesh.getWorldPosition(target);
     }
   }
@@ -203,32 +223,54 @@ export class LipGlossTube {
     this.squishAmount = amount;
   }
 
-  update(delta) {
+  update(delta, dramaticRig = null) {
+    const dt = Math.min(delta || 0.016, 0.05);
+    const smooth = 1 - Math.exp(-9 * dt);
+
     // Smooth color lerp for liquid and doe-foot tip
-    this.liquidMaterial.color.lerp(this.targetColor, 0.08);
-    this.liquidMaterial.sheenColor.lerp(this.targetSheen, 0.08);
-    this.liquidMaterial.attenuationColor.lerp(this.targetColor, 0.08);
-    this.tipMaterial.color.lerp(this.targetColor, 0.08);
+    this.liquidMaterial.color.lerp(this.targetColor, smooth);
+    this.liquidMaterial.sheenColor.lerp(this.targetSheen, smooth);
+    this.liquidMaterial.attenuationColor.lerp(this.targetColor, smooth);
+    this.tipMaterial.color.lerp(this.targetColor, smooth);
+    this.tipMaterial.emissive.lerp(this.targetColor, smooth * 0.4);
 
-    // Wand extraction animation (smooth lift & twist out of bottle)
-    this.wandExtractionProgress = lerp(this.wandExtractionProgress, this.targetWandExtraction, 0.08);
+    // Prefer exact GSAP-driven dramatic rig when active so 3D wand syncs at any framerate
+    if (dramaticRig && (dramaticRig.active || dramaticRig.wandExt > 0.001 || dramaticRig.wandTilt > 0.001)) {
+      const ext = dramaticRig.wandExt;
+      const tilt = dramaticRig.wandTilt;
 
-    if (this.wandExtractionProgress > 0.001) {
-      this.capGroup.position.y = 2.4 + this.wandExtractionProgress * 2.3;
-      this.capGroup.rotation.y = this.wandExtractionProgress * Math.PI * 4;
-      this.capGroup.rotation.z = this.wandExtractionProgress * 0.26;
-      this.capGroup.position.x = -this.wandExtractionProgress * 0.25;
+      // Lift clear out of bottle, reaching diagonally right to poise over sliding lips' cupid bow
+      this.capGroup.position.y = 2.02 + ext * 3.85 + tilt * 0.28;
+      this.capGroup.position.x = ext * 0.28 + tilt * 1.25;
+      this.capGroup.position.z = tilt * 1.25;
+      this.capGroup.rotation.y = ext * Math.PI * 2.0; // Full 360* turns keep Z plane aligned
+      this.capGroup.rotation.z = tilt * 1.06;
+      this.capGroup.rotation.x = tilt * 0.14;
     } else {
-      // Standard page unscrew mode
-      this.capCurrentY = lerp(this.capCurrentY, this.capTargetY, 0.08);
-      this.capGroup.position.y = this.capCurrentY;
-      this.capGroup.position.x = 0;
-      this.capGroup.rotation.z = 0;
+      this.wandExtractionProgress = lerp(this.wandExtractionProgress, this.targetWandExtraction, smooth);
+      this.dramaticWandPose = lerp(this.dramaticWandPose, this.targetDramaticWandPose, smooth);
 
-      if (this.isUnscrewed) {
-        this.capGroup.rotation.y = lerp(this.capGroup.rotation.y, Math.PI * 0.75, 0.08);
+      if (this.wandExtractionProgress > 0.001) {
+        this.capGroup.position.y = 2.02 + this.wandExtractionProgress * 2.5;
+        this.capGroup.rotation.y = this.wandExtractionProgress * Math.PI * 2.0;
+        this.capGroup.rotation.z = this.wandExtractionProgress * 0.22;
+        this.capGroup.position.x = this.wandExtractionProgress * 0.15;
+        this.capGroup.position.z = 0;
+        this.capGroup.rotation.x = 0;
       } else {
-        this.capGroup.rotation.y = lerp(this.capGroup.rotation.y, 0, 0.08);
+        // Standard page unscrew mode
+        this.capCurrentY = lerp(this.capCurrentY, this.capTargetY, smooth);
+        this.capGroup.position.y = this.capCurrentY;
+        this.capGroup.position.x = 0;
+        this.capGroup.position.z = 0;
+        this.capGroup.rotation.x = 0;
+        this.capGroup.rotation.z = 0;
+
+        if (this.isUnscrewed) {
+          this.capGroup.rotation.y = lerp(this.capGroup.rotation.y, Math.PI * 0.75, smooth);
+        } else {
+          this.capGroup.rotation.y = lerp(this.capGroup.rotation.y, 0, smooth);
+        }
       }
     }
 

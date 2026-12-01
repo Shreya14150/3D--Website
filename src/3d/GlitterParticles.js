@@ -14,7 +14,7 @@ export class GlitterParticles {
     this.internalCount = isMobile ? 600 : 1400;
     this.ambientCount = isMobile ? 800 : 2000;
 
-    this.targetGlitterColor = new THREE.Color(0xFFC2D1); // Wine Red diamond sparkle
+    this.targetGlitterColor = new THREE.Color(0xF4A8E8); // Holographic rose-lavender sparkle
     this.cursorPos = new THREE.Vector2(0, 0);
 
     this.initInternalGlitter();

@@ -9,16 +9,16 @@ export const BRAND_CONFIG = {
   tagline: "Liquid Glass. Pure Radiance.",
   subtitle: "Cushion-glide lip glaze infused with botanical peptides and multi-dimensional starlight glitter.",
   currency: "$",
-  defaultShadeId: "wine-starlight", // Hero default shade is now deep Wine Red
+  defaultShadeId: "wine-starlight", // Hero default shade matched to uploaded holographic rose-berry lips
 
   theme: {
     pearlyPink: "#FFD1DC",
     milkyPeach: "#FFE5D9",
     softLilac: "#E8D7F1",
     champagneGold: "#F5E6CA",
-    wineRed: "#5C0C25",
-    deepBerry: "#3B0718",
-    darkAccent: "#140309",
+    wineRed: "#A93D4A",
+    deepBerry: "#4A0E2E",
+    darkAccent: "#160711",
     glassBorder: "rgba(255, 255, 255, 0.45)",
     glassBg: "rgba(255, 255, 255, 0.22)"
   },
@@ -26,19 +26,19 @@ export const BRAND_CONFIG = {
   shades: [
     {
       id: "wine-starlight",
-      name: "Cabernet Glaze",
-      toneName: "Deep Bordeaux Wine Red",
-      hex: "#5C0C25",
-      liquidHex: "#52091F",
-      glitterColor: "#FFC2D1",
-      sheenColor: "#99183C",
+      name: "Rosewood Starlight",
+      toneName: "Spiced Rose-Berry Holo",
+      hex: "#A93D4A",
+      liquidHex: "#9E3342",
+      glitterColor: "#F4A8E8",
+      sheenColor: "#D96B84",
       price: 28,
       badge: "Signature Hero",
-      finish: "Vinous Diamond Lacquer",
-      opacity: 0.92,
-      ior: 1.50,
-      image: "/images/04_prismatic_ruby_lips.png",
-      description: "A decadent, ultra-rich bordeaux wine red dripping with starlit diamond micro-pearls. Unapologetically deep, glassy, and intensely reflective."
+      finish: "Holographic Mirror Lacquer",
+      opacity: 0.78,
+      ior: 1.48,
+      image: "/images/lips_target_hologloss.jpg",
+      description: "Warm spiced rose-berry glazed in high-refraction vinyl shine and loaded with twinkling pink, violet, and ice-blue holographic micro-glitter."
     },
     {
       id: "rose-quartz",
@@ -183,8 +183,8 @@ export const BRAND_CONFIG = {
   lookbook: [
     {
       id: 1,
-      title: "Signature Bordeaux Glaze",
-      shade: "Cabernet Glaze",
+      title: "Signature Rosewood Holo",
+      shade: "Rosewood Starlight",
       category: "Campaign",
       image: "/images/02_model_holding_gloss.png",
       aspect: "portrait"

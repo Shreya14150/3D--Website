@@ -40,8 +40,16 @@
       <div class="ambient-orb orb-3"></div>
     </div>
 
+    <!-- Dramatic Macro Lip Glaze Transformation Backdrop -->
+    <div id="dramatic-lip-stage" class="dramatic-lip-stage" aria-hidden="true">
+      <canvas id="dramatic-lip-canvas"></canvas>
+    </div>
+
     <!-- Persistent 3D Three.js WebGL Canvas -->
     <div id="webgl-canvas-container" aria-label="Interactive 3D Lip Gloss Bottle Viewport"></div>
+
+    <!-- Real-time 3D-Synced Viscous Drip & Diamond Sparkle Layer -->
+    <canvas id="dramatic-drip-canvas" class="dramatic-drip-canvas" aria-hidden="true"></canvas>
 
     <!-- Main Content Viewport with 4 Interactive Sections -->
     <main id="app-viewport">
@@ -94,7 +102,7 @@
             <div class="hero-shades-teaser magnetic">
               <span class="teaser-label">Featured Tones</span>
               <div class="teaser-dots">
-                <span class="mini-swatch active" style="background: #5C0C25;" title="Cabernet Glaze" data-shade="wine-starlight"></span>
+                <span class="mini-swatch active" style="background: #A93D4A;" title="Rosewood Starlight" data-shade="wine-starlight"></span>
                 <span class="mini-swatch" style="background: #E57599;" title="Rose Quartz" data-shade="rose-quartz"></span>
                 <span class="mini-swatch" style="background: #F28C68;" title="Peach Fizz" data-shade="peach-fizz"></span>
                 <span class="mini-swatch" style="background: #8A184A;" title="Berry Bloom" data-shade="berry-bloom"></span>
@@ -107,19 +115,22 @@
             <div class="hero-glaze-card glass-panel magnetic" id="hero-glaze-card">
               <div class="glaze-card-top">
                 <span class="glaze-live-tag">✦ LIVE APPLICATION</span>
-                <span class="glaze-shade-label">Shade: <strong>Cabernet Glaze</strong></span>
+                <span class="glaze-shade-label">Shade: <strong>Rosewood Starlight</strong></span>
               </div>
               <div class="lip-portal-container">
-                <img src="/images/05_holographic_sparkle_pout.png" alt="High Shine Glitter Lips" class="lip-portal-image" id="portal-lip-img" />
+                <img src="/images/lips_target_hologloss.jpg" alt="Rosewood Starlight Holo Glitter Lips" class="lip-portal-image" id="portal-lip-img" />
                 <div class="lip-wet-shine-layer" id="lip-shine-layer"></div>
                 <div class="lip-ripple-wave" id="lip-ripple-wave"></div>
                 <div class="glaze-flare-flash" id="glaze-flare-flash"></div>
               </div>
               <div class="glaze-card-footer">
-                <p class="glaze-hint-text">Watch the 3D wand unscrew & drench lips in wine gloss</p>
+                <p class="glaze-hint-text">Watch the lips slide in & get drenched in rosewood holo gloss</p>
                 <button class="btn btn-primary btn-sm btn-drop-glaze magnetic" id="btn-drop-glaze">
                   <span>Unscrew & Glaze Lips</span>
                   <span>💧</span>
+                </button>
+                <button class="btn btn-secondary btn-sm btn-reset-bottle" id="btn-reset-glaze-stage" type="button">
+                  <span>Back to 3D Bottle View</span>
                 </button>
               </div>
             </div>

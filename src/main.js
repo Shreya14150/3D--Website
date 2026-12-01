@@ -5,6 +5,7 @@ import { BRAND_CONFIG } from './config.js';
 import { SceneManager } from './3d/SceneManager.js';
 import { CursorController } from './interactions/CursorController.js';
 import { SqueezeAction } from './interactions/SqueezeAction.js';
+import { LipGlazeStage } from './interactions/LipGlazeStage.js';
 import { Navigation } from './components/Navigation.js';
 import { ShadePicker } from './components/ShadePicker.js';
 import { CartDrawer } from './components/CartDrawer.js';
@@ -12,6 +13,7 @@ import { StoryCounters } from './components/StoryCounters.js';
 import { ContactForm } from './components/ContactForm.js';
 
 gsap.registerPlugin(ScrollTrigger);
+gsap.ticker.lagSmoothing(0);
 
 class GlosseApp {
   constructor() {
@@ -30,6 +32,7 @@ class GlosseApp {
     // 3. Initialize Interactive Systems
     this.cursorController = new CursorController();
     this.squeezeAction = new SqueezeAction(this.sceneManager);
+    this.lipGlazeStage = new LipGlazeStage(this.sceneManager);
 
     // 4. Initialize Cart Drawer
     this.cartDrawer = new CartDrawer((count) => {
@@ -113,6 +116,7 @@ class GlosseApp {
 
     // Interactive Wine Red Glaze Drop sequence
     const dropBtn = document.getElementById('btn-drop-glaze');
+    const resetBtn = document.getElementById('btn-reset-glaze-stage');
     const ripple = document.getElementById('lip-ripple-wave');
     const shine = document.getElementById('lip-shine-layer');
     const flash = document.getElementById('glaze-flare-flash');
@@ -124,48 +128,77 @@ class GlosseApp {
         this.triggerGlazeDemo(dropBtn, ripple, shine, flash, card);
       });
     }
+    if (resetBtn) {
+      resetBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.resetGlazeStage(dropBtn);
+      });
+    }
     if (card) {
-      card.addEventListener('click', () => {
+      card.addEventListener('click', (e) => {
+        if (e.target.closest('#btn-reset-glaze-stage')) return;
         if (dropBtn) this.triggerGlazeDemo(dropBtn, ripple, shine, flash, card);
       });
     }
+  }
+
+  resetGlazeStage(dropBtn) {
+    document.body.classList.remove('dramatic-wand-dripping', 'dramatic-glaze-complete');
+    if (this.lipGlazeStage) this.lipGlazeStage.hide();
+    if (dropBtn) {
+      dropBtn.innerHTML = '<span>Unscrew & Glaze Lips</span> <span>💧</span>';
+      dropBtn.classList.remove('btn-success', 'loading');
+    }
+    this.isGlazeAnimating = false;
   }
 
   triggerGlazeDemo(dropBtn, ripple, shine, flash, card) {
     if (this.isGlazeAnimating) return;
     this.isGlazeAnimating = true;
 
-    dropBtn.innerHTML = '<span>Unscrewing Cabernet Wand...</span> <span>✨</span>';
+    // Select Signature Rosewood Starlight shade on 3D bottle to match the uploaded lips
+    const signatureShade = BRAND_CONFIG.shades.find((s) => s.id === 'wine-starlight') || BRAND_CONFIG.shades[0];
+    if (signatureShade) this.sceneManager.setShade(signatureShade);
+
+    dropBtn.innerHTML = '<span>Unscrewing Rosewood Wand...</span> <span>✨</span>';
     dropBtn.classList.add('loading');
 
-    this.sceneManager.triggerGlazeDropSequence(() => {
-      // When droplet lands on the lip visual
-      if (ripple) {
-        ripple.classList.remove('active');
-        void ripple.offsetWidth;
-        ripple.classList.add('active');
-      }
-      if (shine) {
-        shine.classList.add('active');
-      }
-      if (flash) {
-        flash.classList.remove('active');
-        void flash.offsetWidth;
-        flash.classList.add('active');
-      }
+    // Soften floating card briefly while lips slide in & wand hovers to drip gloss
+    document.body.classList.remove('dramatic-glaze-complete');
+    document.body.classList.add('dramatic-wand-dripping');
 
-      // Radiant glitter particles burst
-      this.spawnLipGlitter(card);
+    this.lipGlazeStage.playSequence({
+      onImpact: () => {
+        const portalImg = document.getElementById('portal-lip-img');
+        if (portalImg) portalImg.src = '/images/lips_target_hologloss.jpg';
 
-      dropBtn.innerHTML = '<span>Lips Drenched in Wine Gloss!</span> <span>✦</span>';
-      dropBtn.classList.remove('loading');
-      dropBtn.classList.add('btn-success');
+        if (ripple) {
+          ripple.classList.remove('active');
+          void ripple.offsetWidth;
+          ripple.classList.add('active');
+        }
+        if (shine) shine.classList.add('active');
+        if (flash) {
+          flash.classList.remove('active');
+          void flash.offsetWidth;
+          flash.classList.add('active');
+        }
+        this.spawnLipGlitter(card);
+      },
+      onComplete: () => {
+        document.body.classList.remove('dramatic-wand-dripping');
+        document.body.classList.add('dramatic-glaze-complete');
 
-      setTimeout(() => {
-        dropBtn.innerHTML = '<span>Drop Wine Glaze Again</span> <span>💧</span>';
-        dropBtn.classList.remove('btn-success');
-        this.isGlazeAnimating = false;
-      }, 3000);
+        dropBtn.innerHTML = '<span>Lips Drenched in Holo Glaze!</span> <span>✦</span>';
+        dropBtn.classList.remove('loading');
+        dropBtn.classList.add('btn-success');
+
+        setTimeout(() => {
+          dropBtn.innerHTML = '<span>Drop Rosewood Glaze Again</span> <span>💧</span>';
+          dropBtn.classList.remove('btn-success');
+          this.isGlazeAnimating = false;
+        }, 1600);
+      }
     });
   }
 
@@ -195,6 +228,11 @@ class GlosseApp {
     const nextSection = document.getElementById(`page-${pageName}`);
 
     if (!nextSection) return;
+
+    if (pageName !== 'home' && this.lipGlazeStage && this.lipGlazeStage.isActive) {
+      this.resetGlazeStage(document.getElementById('btn-drop-glaze'));
+      this.lipGlazeStage.hide(true);
+    }
 
     window.location.hash = pageName;
     this.navigation.setActivePage(pageName);
@@ -246,6 +284,9 @@ class GlosseApp {
     const loop = (time) => {
       this.lenis.raf(time);
       this.sceneManager.render();
+      if (this.lipGlazeStage) {
+        this.lipGlazeStage.render(time * 0.001);
+      }
       requestAnimationFrame(loop);
     };
     requestAnimationFrame(loop);

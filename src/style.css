@@ -42,7 +42,9 @@
 /* ==========================================================================
    Base & Resets
    ========================================================================== */
-*, *::before, *::after {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
@@ -50,7 +52,8 @@
 
 html {
   font-size: 16px;
-  scroll-behavior: auto; /* Managed by Lenis */
+  scroll-behavior: auto;
+  /* Managed by Lenis */
   overflow-x: hidden;
   background-color: #FAF4F8;
 }
@@ -114,21 +117,51 @@ body {
 }
 
 @keyframes floatOrb {
-  0% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(40px, -50px, 0) scale(1.08); }
-  100% { transform: translate3d(-30px, 40px, 0) scale(0.95); }
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+
+  50% {
+    transform: translate3d(40px, -50px, 0) scale(1.08);
+  }
+
+  100% {
+    transform: translate3d(-30px, 40px, 0) scale(0.95);
+  }
 }
 
 /* ==========================================================================
-   Shared Persistent 3D WebGL Canvas
+   Shared Persistent 3D WebGL Canvas & Dramatic Lip Glaze Stage
    ========================================================================== */
+.dramatic-lip-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+.dramatic-lip-stage.active {
+  opacity: 1;
+}
+
+.dramatic-drip-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 3;
+  pointer-events: none;
+}
+
 #webgl-canvas-container {
   position: fixed;
   top: 0;
   left: 0;
   width: 100vw;
   height: 100vh;
-  z-index: 1;
+  z-index: 2;
   pointer-events: auto;
 }
 
@@ -179,8 +212,13 @@ body {
 }
 
 @keyframes spinSparkle {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .custom-cursor.cursor-hover .cursor-blob {
@@ -204,8 +242,11 @@ body {
   z-index: 9998;
 }
 
-@media (pointer: coarse), (max-width: 768px) {
-  .custom-cursor, .cursor-trail-dot {
+@media (pointer: coarse),
+(max-width: 768px) {
+
+  .custom-cursor,
+  .cursor-trail-dot {
     display: none !important;
   }
 }
@@ -253,8 +294,18 @@ body {
 }
 
 @keyframes pulseGlow {
-  0%, 100% { opacity: 0.6; transform: scale(0.9); }
-  50% { opacity: 1; transform: scale(1.15); filter: drop-shadow(0 0 6px var(--c-gold-metallic)); }
+
+  0%,
+  100% {
+    opacity: 0.6;
+    transform: scale(0.9);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+    filter: drop-shadow(0 0 6px var(--c-gold-metallic));
+  }
 }
 
 .logo-text {
@@ -375,7 +426,7 @@ body {
    ========================================================================== */
 #app-viewport {
   position: relative;
-  z-index: 2;
+  z-index: 4;
   width: 100%;
 }
 
@@ -430,6 +481,7 @@ body {
 .text-center {
   text-align: center;
 }
+
 .text-center .section-lead {
   margin-left: auto;
   margin-right: auto;
@@ -706,6 +758,7 @@ body {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center 75%;
   transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
   display: block;
 }
@@ -770,15 +823,40 @@ body {
   width: 100%;
   font-size: 0.84rem;
   padding: 10px 16px;
-  background: linear-gradient(135deg, #5C0C25 0%, #8A184A 100%);
+  background: linear-gradient(135deg, #A93D4A 0%, #8A243C 100%);
   color: #fff;
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  box-shadow: 0 6px 18px rgba(92, 12, 37, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  box-shadow: 0 6px 18px rgba(169, 61, 74, 0.35);
 }
 
 .btn-drop-glaze:hover {
-  background: linear-gradient(135deg, #7A1032 0%, #B8184C 100%);
-  box-shadow: 0 8px 24px rgba(92, 12, 37, 0.45);
+  background: linear-gradient(135deg, #BA4856 0%, #A92D4A 100%);
+  box-shadow: 0 8px 24px rgba(169, 61, 74, 0.45);
+}
+
+.btn-reset-bottle {
+  display: none;
+  width: 100%;
+  font-size: 0.74rem;
+  padding: 6px 12px;
+  color: var(--c-deep-berry);
+  background: rgba(255, 255, 255, 0.7);
+}
+
+body.dramatic-glaze-complete .btn-reset-bottle {
+  display: inline-flex;
+}
+
+/* During the wand unscrew & dripping choreography, tuck the side card softly aside so mouth + wand drip stay 100% unobstructed */
+body.dramatic-wand-dripping .hero-glaze-card {
+  opacity: 0.08;
+  transform: translate3d(32px, 0, 0) scale(0.94);
+  pointer-events: none;
+}
+
+body.dramatic-glaze-complete .hero-glaze-card {
+  background: rgba(255, 255, 255, 0.74);
+  box-shadow: 0 20px 48px rgba(92, 12, 37, 0.25);
 }
 
 /* Squeeze Badge Trigger */
@@ -842,8 +920,15 @@ body {
 }
 
 @keyframes burstParticle {
-  0% { transform: translate(0, 0) scale(1); opacity: 1; }
-  100% { transform: translate(var(--tx), var(--ty)) scale(0); opacity: 0; }
+  0% {
+    transform: translate(0, 0) scale(1);
+    opacity: 1;
+  }
+
+  100% {
+    transform: translate(var(--tx), var(--ty)) scale(0);
+    opacity: 0;
+  }
 }
 
 /* ==========================================================================
@@ -891,8 +976,17 @@ body {
 }
 
 @keyframes pulseDot {
-  0%, 100% { opacity: 0.4; transform: scale(0.8); }
-  50% { opacity: 1; transform: scale(1.3); }
+
+  0%,
+  100% {
+    opacity: 0.4;
+    transform: scale(0.8);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1.3);
+  }
 }
 
 /* Realistic Shade Finish Floating Preview Card */
@@ -1698,8 +1792,14 @@ body {
   font-weight: 600;
   margin-top: 8px;
 }
-.newsletter-feedback.success { color: #166534; }
-.newsletter-feedback.error { color: #991b1b; }
+
+.newsletter-feedback.success {
+  color: #166534;
+}
+
+.newsletter-feedback.error {
+  color: #991b1b;
+}
 
 .footer-bottom {
   display: flex;
@@ -1720,6 +1820,7 @@ body {
   color: inherit;
   text-decoration: none;
 }
+
 .footer-legal a:hover {
   color: var(--c-deep-berry);
 }
@@ -1938,7 +2039,10 @@ body {
   cursor: pointer;
   padding: 2px;
 }
-.cart-remove-item:hover { color: var(--c-berry-vivid); }
+
+.cart-remove-item:hover {
+  color: var(--c-berry-vivid);
+}
 
 .cart-item-tone {
   font-size: 0.76rem;
@@ -2021,6 +2125,7 @@ body {
   color: #fff;
   padding: 16px;
 }
+
 .btn-checkout:hover {
   background: var(--c-berry-vivid);
 }
@@ -2054,8 +2159,17 @@ body {
 }
 
 @keyframes preloaderPulse {
-  0%, 100% { transform: scale(0.9) rotate(0deg); filter: drop-shadow(0 0 10px var(--c-gold-metallic)); }
-  50% { transform: scale(1.25) rotate(180deg); filter: drop-shadow(0 0 25px #fff); }
+
+  0%,
+  100% {
+    transform: scale(0.9) rotate(0deg);
+    filter: drop-shadow(0 0 10px var(--c-gold-metallic));
+  }
+
+  50% {
+    transform: scale(1.25) rotate(180deg);
+    filter: drop-shadow(0 0 25px #fff);
+  }
 }
 
 .loader-brand {
@@ -2091,9 +2205,17 @@ body {
 }
 
 @keyframes preloaderFill {
-  0% { width: 0%; }
-  60% { width: 75%; }
-  100% { width: 100%; }
+  0% {
+    width: 0%;
+  }
+
+  60% {
+    width: 75%;
+  }
+
+  100% {
+    width: 100%;
+  }
 }
 
 /* ==========================================================================
@@ -2104,42 +2226,52 @@ body {
     grid-template-columns: 1fr;
     text-align: center;
   }
+
   .hero-content {
     display: flex;
     flex-direction: column;
     align-items: center;
   }
+
   .hero-shades-teaser {
     position: static;
     margin-top: 24px;
   }
+
   .hero-glaze-card {
     position: static;
     width: 100%;
     max-width: 320px;
     margin-top: 24px;
   }
+
   .shade-photo-preview-card {
     position: static;
     width: 100%;
     max-width: 220px;
     margin-top: 16px;
   }
+
   .shop-grid {
     grid-template-columns: 1fr;
   }
+
   .shop-3d-anchor {
     min-height: 260px;
   }
+
   .ingredients-grid {
     grid-template-columns: 1fr;
   }
+
   .counters-grid {
     grid-template-columns: repeat(2, 1fr);
   }
+
   .lookbook-grid {
     grid-template-columns: repeat(2, 1fr);
   }
+
   .footer-top {
     grid-template-columns: 1fr 1fr;
   }
@@ -2149,9 +2281,11 @@ body {
   .site-header {
     padding: 12px 18px;
   }
+
   .nav-links {
     display: none;
   }
+
   .mobile-menu-toggle {
     display: flex;
   }
@@ -2180,6 +2314,7 @@ body {
     padding: 10px 16px;
     border-radius: var(--radius-md);
   }
+
   .mobile-nav-link.active {
     background: var(--c-deep-berry);
     color: #fff;
@@ -2188,49 +2323,94 @@ body {
   .hero-headline {
     font-size: 2.8rem;
   }
+
   .hero-features-strip {
     flex-direction: column;
     gap: 12px;
   }
+
   .product-glass-card {
     padding: 24px;
   }
+
   .product-title {
     font-size: 2rem;
   }
+
   .counters-grid {
     grid-template-columns: 1fr;
   }
+
   .lookbook-grid {
     grid-template-columns: 1fr;
   }
+
   .insta-grid {
     grid-template-columns: repeat(2, 1fr);
   }
+
   .form-row {
     grid-template-columns: 1fr;
   }
+
   .footer-top {
     grid-template-columns: 1fr;
   }
+
   .footer-bottom {
     flex-direction: column;
     gap: 14px;
     text-align: center;
   }
+
   .squeeze-badge {
     bottom: 18px;
     padding: 8px 18px;
+  }
+
+  /* Hide overlapping hero copy & bottom badges on mobile while dramatic lips drip showcase plays */
+  body.dramatic-wand-dripping .hero-content,
+  body.dramatic-glaze-complete .hero-content,
+  body.dramatic-wand-dripping .hero-shades-teaser,
+  body.dramatic-glaze-complete .hero-shades-teaser,
+  body.dramatic-wand-dripping .squeeze-badge,
+  body.dramatic-glaze-complete .squeeze-badge {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(-10px);
+    transition: opacity 0.35s ease, transform 0.35s ease;
+  }
+
+  body.dramatic-glaze-complete .hero-glaze-card {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    bottom: 18px;
+    top: auto;
+    width: auto;
+    max-width: none;
+    margin: 0;
+    padding: 12px 14px;
+    z-index: 40;
+  }
+
+  body.dramatic-glaze-complete .hero-glaze-card .lip-portal-container,
+  body.dramatic-glaze-complete .hero-glaze-card .glaze-hint-text {
+    display: none;
   }
 }
 
 /* Reduced Motion Support */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+
   .ambient-orb {
     animation: none !important;
   }
